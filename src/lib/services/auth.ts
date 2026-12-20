@@ -1,6 +1,9 @@
 import { supabase } from '../supabase';
 import { AuthUser } from '../../types';
 
+const connectionError = (action: string) =>
+  new Error(`Não foi possível conectar ao servidor ao ${action}. Verifique sua conexão e aguarde a implantação da configuração do Supabase.`);
+
 export const authService = {
   async getSession(): Promise<{ user: AuthUser | null; error: Error | null }> {
     try {
@@ -17,7 +20,13 @@ export const authService = {
         error: null,
       };
     } catch (err: any) {
-      return { user: null, error: new Error(err.message || 'Erro ao obter sessão') };
+      const message = err?.message?.toLowerCase() || '';
+      return {
+        user: null,
+        error: message.includes('network') || message.includes('fetch')
+          ? connectionError('recuperar a sessão')
+          : new Error(err.message || 'Erro ao obter sessão'),
+      };
     }
   },
 
@@ -78,7 +87,13 @@ export const authService = {
         error: null,
       };
     } catch (err: any) {
-      return { user: null, error: new Error(err.message || 'Erro inesperado durante cadastro.') };
+      const message = err?.message?.toLowerCase() || '';
+      return {
+        user: null,
+        error: message.includes('network') || message.includes('fetch')
+          ? connectionError('criar sua conta')
+          : new Error(err.message || 'Erro inesperado durante cadastro.'),
+      };
     }
   },
 
@@ -120,7 +135,13 @@ export const authService = {
         error: null,
       };
     } catch (err: any) {
-      return { user: null, error: new Error(err.message || 'Erro inesperado ao entrar.') };
+      const message = err?.message?.toLowerCase() || '';
+      return {
+        user: null,
+        error: message.includes('network') || message.includes('fetch')
+          ? connectionError('entrar')
+          : new Error(err.message || 'Erro inesperado ao entrar.'),
+      };
     }
   },
 
